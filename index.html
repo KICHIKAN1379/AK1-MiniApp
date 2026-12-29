@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>نگاه مربی | نسخه آزمایشی</title>
+  <style>
+    :root{font-family:Tahoma,Arial,sans-serif;color:#edf2f7;background:#0b1220;font-synthesis:none}
+    *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 90% 0,#1d3552 0,transparent 34%),#0b1220}
+    button,input{font:inherit}.app{max-width:760px;margin:auto;padding:22px 16px 92px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:24px}
+    .eyebrow{font-size:12px;color:#9fb0c7;margin-bottom:7px}.brand{font-size:23px;font-weight:800;letter-spacing:-.5px}
+    .pill{border:1px solid #31435b;color:#c7d5e7;padding:8px 11px;border-radius:999px;font-size:12px}
+    .welcome{padding:22px;border-radius:22px;background:linear-gradient(135deg,#233c5b,#17263c);border:1px solid #38506d;box-shadow:0 14px 40px #0003}
+    h1{font-size:21px;margin:0 0 8px}.muted{color:#a9b8ca;font-size:13px;line-height:1.9}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 24px}
+    .stat,.panel{background:#121e30;border:1px solid #26364b;border-radius:17px;padding:15px}
+    .stat strong{display:block;font-size:24px;margin-bottom:5px}.stat span{font-size:11px;color:#9fb0c7}
+    .section-head{display:flex;align-items:center;justify-content:space-between;margin:22px 0 12px}
+    h2{font-size:16px;margin:0}.action{background:#d6a84d;color:#1a2029;border:0;border-radius:12px;padding:10px 13px;font-weight:700;cursor:pointer}
+    .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;justify-content:center;background:#0c1422ee;border-top:1px solid #27364a;padding:10px;backdrop-filter:blur(12px)}
+    .tabs button{flex:1;max-width:180px;background:none;border:0;color:#94a6bd;padding:10px 4px;cursor:pointer;font-size:12px}
+    .tabs button.active{color:#e5b85f;font-weight:bold}
+    .member{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #253348}
+    .member:last-child{border:0}.avatar{width:38px;height:38px;border-radius:13px;background:#263e5b;display:grid;place-items:center;color:#e6bd70;font-weight:bold}
+    .person{display:flex;align-items:center;gap:11px;min-width:0}.person b{font-size:13px}.person small{display:block;color:#91a2b8;margin-top:5px;font-size:11px}
+    .status{border:1px solid #38516c;background:#17283d;color:#b9d3ee;padding:7px 10px;border-radius:10px;cursor:pointer;font-size:11px}
+    .status.present{background:#173b32;border-color:#27644f;color:#9be0c0}
+    .field{display:flex;gap:8px;margin-top:12px}.field input{min-width:0;flex:1;background:#0d1726;border:1px solid #304158;border-radius:12px;color:#fff;padding:11px}
+    .mission{padding:13px 0;border-bottom:1px solid #253348}.mission:last-child{border:0}.mission b{font-size:13px}
+    .empty{padding:25px;text-align:center;color:#9fb0c7;font-size:13px}
+    @media(min-width:600px){.app{padding-top:34px}.welcome{padding:28px}.stats{gap:14px}.stat{padding:19px}}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header><div><div class="eyebrow">نسخه آزمایشی برنامک ایتا</div><div class="brand">نگاه مربی</div></div><span class="pill">حلقه نمونه</span></header>
+    <section class="welcome"><h1 id="greeting">سلام مربی</h1><div class="muted">نمای آزمایشی مدیریت حلقه تربیتی؛ اطلاعات این نسخه فقط روی همین مرورگر ذخیره می‌شود.</div></section>
+    <section class="stats">
+      <div class="stat"><strong id="count">۳</strong><span>عضو حلقه</span></div>
+      <div class="stat"><strong id="present">۲</strong><span>حاضر امروز</span></div>
+      <div class="stat"><strong>۱</strong><span>مأموریت فعال</span></div>
+    </section>
+    <div id="view"></div>
+  </main>
+  <nav class="tabs" aria-label="بخش‌ها">
+    <button class="active" data-tab="home">خانه</button><button data-tab="members">اعضا</button><button data-tab="attendance">حضور و غیاب</button><button data-tab="missions">مأموریت‌ها</button>
+  </nav>
+  <script>
+    const seed=[{id:1,name:"علی رضایی",grade:"پایه دهم",present:true},{id:2,name:"محمد احمدی",grade:"پایه یازدهم",present:true},{id:3,name:"حسین کریمی",grade:"پایه دهم",present:false}];
+    let members;try{members=JSON.parse(localStorage.getItem("negah-morabi-members"))||seed}catch{members=seed}
+    let tab="home";
+    const view=document.querySelector("#view");
+    const save=()=>{localStorage.setItem("negah-morabi-members",JSON.stringify(members));render()};
+    const stats=()=>{document.querySelector("#count").textContent=members.length;document.querySelector("#present").textContent=members.filter(m=>m.present).length};
+    function memberRows(){return members.map(m=>'<div class="member"><div class="person"><div class="avatar">'+m.name.trim()[0]+'</div><div><b>'+m.name+'</b><small>'+m.grade+'</small></div></div><button class="status '+(m.present?'present':'')+'" data-toggle="'+m.id+'">'+(m.present?'حاضر':'غایب')+'</button></div>').join("")||'<div class="empty">هنوز عضوی ثبت نشده است.</div>'}
+    function render(){stats();document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));
+      if(tab==="home")view.innerHTML='<div class="section-head"><h2>وضعیت حلقه</h2><span class="pill">امروز</span></div><section class="panel"><div class="muted">حضور امروز</div><h2 style="margin-top:8px">'+members.filter(m=>m.present).length+' نفر از '+members.length+' نفر</h2><div class="muted">برای ثبت حضور اعضا، بخش حضور و غیاب را باز کنید.</div></section><div class="section-head"><h2>اعضای حلقه</h2><button class="action" data-go="members">مدیریت اعضا</button></div><section class="panel">'+memberRows()+'</section>';
+      if(tab==="members")view.innerHTML='<div class="section-head"><h2>اعضای حلقه</h2></div><section class="panel">'+memberRows()+'<div class="field"><input id="new-name" placeholder="نام عضو جدید" maxlength="40"><button class="action" id="add">افزودن</button></div></section>';
+      if(tab==="attendance")view.innerHTML='<div class="section-head"><h2>حضور و غیاب امروز</h2></div><section class="panel"><div class="muted">برای تغییر وضعیت هر عضو، دکمه کنار نام او را بزنید.</div>'+memberRows()+'</section>';
+      if(tab==="missions")view.innerHTML='<div class="section-head"><h2>مأموریت‌ها</h2></div><section class="panel"><div class="mission"><b>یک کار خوب بی‌منت</b><div class="muted">امروز یک کار مفید برای خانواده یا اطرافیان انجام بده.</div></div><div class="muted">این مأموریت نمونه است و هنوز به سامانه امتیازدهی متصل نیست.</div></section>';
+    }
+    document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(t){tab=t.dataset.tab;render();return}const go=e.target.closest("[data-go]");if(go){tab=go.dataset.go;render();return}const toggle=e.target.closest("[data-toggle]");if(toggle){const m=members.find(x=>x.id===Number(toggle.dataset.toggle));if(m){m.present=!m.present;save()}return}if(e.target.id==="add"){const input=document.querySelector("#new-name"),name=input.value.trim();if(name){members.push({id:Date.now(),name,grade:"عضو جدید",present:false});save()}}});
+    render();
+  </script>
+</body>
+</html>
