@@ -5,6 +5,9 @@
 ## اجرای آزمایشی
 فایل `index.html` را در مرورگر باز کنید. هیچ وابستگی یا فرایند build لازم نیست.
 
+### انتشار خودکار با GitHub Pages
+فایل workflow در مسیر `.github/workflows/pages.yml` با هر push به شاخه `main` انتشار را انجام می‌دهد. برای فعال‌سازی اولیه، در GitHub وارد **Settings → Pages → Build and deployment** شوید و **Source** را روی **GitHub Actions** قرار دهید. پس از آن، اجرای workflow از بخش **Actions** قابل پیگیری است و آدرس سایت در خروجی deploy نمایش داده می‌شود.
+
 ## امکانات فعلی
 - صفحه خانه و خلاصه وضعیت حلقه
 - نمایش اعضای نمونه
