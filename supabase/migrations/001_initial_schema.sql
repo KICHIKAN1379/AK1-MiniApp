@@ -186,18 +186,18 @@ create or replace function app_private.is_active_account()
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog
-as $
+as $$
   select exists (
     select 1 from public.user_accounts ua
     where ua.id = auth.uid() and ua.status = 'active'
   );
-$;
+$$;
 
 create or replace function app_private.is_org_manager(p_organization_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog
-as $
+as $$
   select app_private.is_active_account() and exists (
     select 1 from public.organization_staff os
     where os.organization_id = p_organization_id
@@ -222,7 +222,7 @@ as $$
     where r.id = p_ring_id
       and app_private.is_org_manager(r.organization_id)
   ));
-$;
+$$;
 
 create or replace function app_private.can_manage_ring(p_ring_id uuid)
 returns boolean
@@ -240,7 +240,7 @@ as $$
     where r.id = p_ring_id
       and app_private.is_org_manager(r.organization_id)
   ));
-$;
+$$;
 
 create or replace function app_private.is_member_account(p_member_id uuid)
 returns boolean
