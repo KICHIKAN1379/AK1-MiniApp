@@ -182,12 +182,23 @@ create index invitations_ring_expiry_idx on public.invitation_codes(ring_id, exp
 
 -- Security-definer helpers avoid recursive RLS policy evaluation. They expose
 -- only boolean authorization decisions and always derive identity from auth.uid().
+create or replace function app_private.is_active_account()
+returns boolean
+language sql stable security definer
+set search_path = pg_catalog
+as $
+  select exists (
+    select 1 from public.user_accounts ua
+    where ua.id = auth.uid() and ua.status = 'active'
+  );
+$;
+
 create or replace function app_private.is_org_manager(p_organization_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog
-as $$
-  select exists (
+as $
+  select app_private.is_active_account() and exists (
     select 1 from public.organization_staff os
     where os.organization_id = p_organization_id
       and os.account_id = auth.uid()
@@ -201,7 +212,7 @@ returns boolean
 language sql stable security definer
 set search_path = pg_catalog
 as $$
-  select exists (
+  select app_private.is_active_account() and (exists (
     select 1 from public.ring_staff rs
     where rs.ring_id = p_ring_id
       and rs.account_id = auth.uid()
@@ -210,15 +221,15 @@ as $$
     select 1 from public.rings r
     where r.id = p_ring_id
       and app_private.is_org_manager(r.organization_id)
-  );
-$$;
+  ));
+$;
 
 create or replace function app_private.can_manage_ring(p_ring_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog
 as $$
-  select exists (
+  select app_private.is_active_account() and (exists (
     select 1 from public.ring_staff rs
     where rs.ring_id = p_ring_id
       and rs.account_id = auth.uid()
@@ -228,15 +239,15 @@ as $$
     select 1 from public.rings r
     where r.id = p_ring_id
       and app_private.is_org_manager(r.organization_id)
-  );
-$$;
+  ));
+$;
 
 create or replace function app_private.is_member_account(p_member_id uuid)
 returns boolean
 language sql stable security definer
 set search_path = pg_catalog
 as $$
-  select exists (
+  select app_private.is_active_account() and exists (
     select 1 from public.member_accounts ma
     where ma.member_id = p_member_id
       and ma.account_id = auth.uid()
@@ -351,13 +362,23 @@ grant select on public.organizations, public.rings, public.ring_staff, public.me
   public.mission_assignments, public.mission_submissions, public.points_ledger
   to authenticated;
 grant update (display_name) on public.user_accounts to authenticated;
-grant insert, update on public.members, public.sessions, public.attendance_records,
-  public.missions, public.mission_assignments, public.mission_submissions
-  to authenticated;
+grant insert on public.members, public.sessions, public.attendance_records,
+  public.missions, public.mission_assignments to authenticated;
+grant update (display_name, status) on public.members to authenticated;
+grant update (title, starts_at, ends_at, status) on public.sessions to authenticated;
+grant update (status) on public.attendance_records to authenticated;
+grant update (title, instructions, starts_at, ends_at, status) on public.missions to authenticated;
+grant update (due_at, status) on public.mission_assignments to authenticated;
+grant insert (assignment_id, submitted_by, response_text) on public.mission_submissions to authenticated;
+grant update (status, coach_feedback, reviewed_by, reviewed_at) on public.mission_submissions to authenticated;
 grant insert on public.points_ledger to authenticated;
 
 create policy user_accounts_read_self on public.user_accounts
 for select to authenticated using (id = auth.uid() and status = 'active');
+
+create policy user_accounts_update_self on public.user_accounts
+for update to authenticated using (id = auth.uid() and status = 'active')
+with check (id = auth.uid() and status = 'active');
 
 create policy organizations_read_assigned on public.organizations
 for select to authenticated using (
@@ -502,7 +523,8 @@ for update to authenticated using (
     where a.id = assignment_id and app_private.can_manage_ring(mi.ring_id)
   )
 ) with check (
-  exists (
+  reviewed_by = auth.uid()
+  and exists (
     select 1 from public.mission_assignments a
     join public.missions mi on mi.id = a.mission_id
     where a.id = assignment_id and app_private.can_manage_ring(mi.ring_id)
